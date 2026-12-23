@@ -12,13 +12,8 @@
     root.setAttribute("data-theme", theme);
   }
 
-  // Initial theme: stored choice, else OS preference.
-  var initial = stored();
-  if (!initial) {
-    initial = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
-      ? "dark" : "light";
-  }
-  apply(initial);
+  // Initial theme: stored choice wins; otherwise default to dark.
+  apply(stored() || "dark");
 
   document.addEventListener("DOMContentLoaded", function () {
     var toggle = document.querySelector(".theme-toggle");

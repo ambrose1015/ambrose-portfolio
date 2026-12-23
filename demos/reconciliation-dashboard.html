@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Reconciliation Matching Dashboard — concept by Ambrose Aboge</title>
+<meta name="robots" content="noindex" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f6fed'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="../assets/css/demos.css" />
+<style>
+  .page { max-width: 1240px; margin: 0 auto; padding: 20px; }
+  .subbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 6px 2px 18px; }
+  .subbar h1 { margin: 0; font-size: 20px; }
+  .subbar .muted { color: var(--d-ink-3); font-size: 13px; }
+  .subbar .filters { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  .select {
+    display: inline-flex; align-items: center; gap: 8px; font: 500 13px/1 var(--d-sans);
+    padding: 9px 12px; border: 1px solid var(--d-line-2); border-radius: 8px; background: var(--d-surface); color: var(--d-ink);
+  }
+  .select b { font-weight: 600; }
+  .select svg { width: 14px; height: 14px; color: var(--d-ink-3); }
+
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+  .kpi { background: var(--d-surface); border: 1px solid var(--d-line); border-radius: 14px; padding: 16px 18px; box-shadow: var(--d-shadow); }
+  .kpi__label { font: 600 11px/1.3 var(--d-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--d-ink-3); }
+  .kpi__val { font-size: 30px; font-weight: 800; letter-spacing: -.02em; margin: 8px 0 4px; font-variant-numeric: tabular-nums; }
+  .kpi__sub { font-size: 12.5px; color: var(--d-ink-2); display: flex; align-items: center; gap: 6px; }
+  .delta { font-weight: 700; } .delta--up { color: var(--d-good); } .delta--down { color: var(--d-crit); }
+
+  .cols { display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 920px){ .cols { grid-template-columns: 1fr; } .kpis { grid-template-columns: repeat(2,1fr); } }
+
+  .legend { display: flex; gap: 16px; margin-left: auto; font-size: 12.5px; color: var(--d-ink-2); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .chart { padding: 16px 18px 10px; }
+  .chart svg { width: 100%; height: auto; display: block; }
+  .bar-matched { fill: #0aac23; } .bar-exc { fill: #dc3c3d; }
+  .axis { stroke: #c2c2c2; } .grid-line { stroke: #e7e7e7; } .tick { fill: #8b95a6; font: 500 11px/1 var(--d-sans); font-variant-numeric: tabular-nums; }
+  .bar-g rect { transition: opacity .12s; } .bar-g:hover rect { opacity: .82; cursor: pointer; }
+
+  .tt { position: fixed; z-index: 30; pointer-events: none; background: #1a2230; color: #fff; font-size: 12px;
+        padding: 8px 10px; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.3); opacity: 0; transition: opacity .1s; min-width: 120px; }
+  .tt b { display:block; margin-bottom: 4px; font-size: 12.5px; }
+  .tt .r { display: flex; justify-content: space-between; gap: 14px; }
+  .tt .r i { width: 9px; height: 9px; border-radius: 2px; display: inline-block; margin-right: 6px; }
+
+  .donut-wrap { display: flex; align-items: center; gap: 18px; padding: 18px; }
+  .donut-legend { display: grid; gap: 10px; font-size: 13px; }
+  .donut-legend .row { display: flex; align-items: center; gap: 9px; }
+  .donut-legend .row i { width: 11px; height: 11px; border-radius: 3px; flex: none; }
+  .donut-legend .row b { margin-left: auto; font-variant-numeric: tabular-nums; }
+
+  .worklist td .amt { font-weight: 600; }
+  .age-warn { color: var(--d-warn); font-weight: 600; }
+  .channel { display: inline-flex; align-items: center; gap: 7px; font-weight: 500; }
+  .channel .mk { width: 20px; height: 20px; border-radius: 5px; display: grid; place-items: center; color: #fff; font: 700 9px/1 var(--d-mono); flex: none; }
+  .mk--mp { background: #0a8f3c; } .mk--am { background: #e4002b; } .mk--bk { background: #2f6fed; }
+</style>
+</head>
+<body>
+
+<div class="appbar">
+  <span class="appbar__logo">RE</span>
+  <span class="appbar__title">ReconHub <span>· Mobile-Money &amp; Bank Reconciliation</span></span>
+  <span class="appbar__spacer"></span>
+  <span class="appbar__pill"><span class="dot"></span> Engine: live · last run 09:42</span>
+  <span class="appbar__avatar">AA</span>
+</div>
+
+<div class="page">
+  <div class="subbar">
+    <div>
+      <h1>Reconciliation overview</h1>
+      <div class="muted">Automated matching across M-Pesa, Airtel Money &amp; bank statements</div>
+    </div>
+    <div class="filters">
+      <span class="select"><b>Entity:</b> All (5) <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+      <span class="select"><b>Period:</b> Last 7 days <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+      <button class="ui-btn ui-btn--primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg> Re-run match</button>
+    </div>
+  </div>
+
+  <!-- KPI tiles -->
+  <div class="kpis">
+    <div class="kpi">
+      <div class="kpi__label">Receipts · today</div>
+      <div class="kpi__val">1,284</div>
+      <div class="kpi__sub">KES 48.6M value staged</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi__label">Auto-matched</div>
+      <div class="kpi__val">94.2%</div>
+      <div class="kpi__sub"><span class="delta delta--up">▲ 1.8 pp</span> vs last week</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi__label">Exceptions open</div>
+      <div class="kpi__val">74</div>
+      <div class="kpi__sub"><span class="pill pill--warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 9v4M12 17h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg> needs action</span></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi__label">Value reconciled</div>
+      <div class="kpi__val">KES 45.8M</div>
+      <div class="kpi__sub">94.2% of staged value</div>
+    </div>
+  </div>
+
+  <div class="cols">
+    <!-- Chart -->
+    <section class="panel">
+      <div class="panel__head">
+        <h2>Matched vs exceptions</h2> <span class="sub">by day</span>
+        <div class="legend">
+          <span><i style="background:#0aac23"></i>Matched</span>
+          <span><i style="background:#dc3c3d"></i>Exception</span>
+        </div>
+      </div>
+      <div class="chart"><svg id="chart" viewBox="0 0 680 300" role="img" aria-label="Stacked column chart of matched versus exception receipts per day"></svg></div>
+    </section>
+
+    <!-- Exception breakdown -->
+    <section class="panel">
+      <div class="panel__head"><h2>Exceptions by reason</h2></div>
+      <div class="donut-wrap">
+        <svg width="132" height="132" viewBox="0 0 132 132" aria-hidden="true" id="donut"></svg>
+        <div class="donut-legend" id="donut-legend"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Worklist -->
+  <section class="panel worklist">
+    <div class="panel__head">
+      <h2>Exception worklist</h2> <span class="sub">74 items · oldest first</span>
+      <span class="appbar__spacer"></span>
+      <button class="ui-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg> Filter</button>
+    </div>
+    <div style="overflow:auto">
+    <table class="grid">
+      <thead><tr>
+        <th>Receipt ref</th><th>Channel</th><th class="num">Amount (KES)</th><th>Expected document</th><th>Reason</th><th>Age</th><th>Status</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    </div>
+  </section>
+</div>
+
+<a class="demo-flag" href="../index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg> <b>Concept demo</b> · back to portfolio</a>
+<div class="tt" id="tt"></div>
+
+<script>
+/* ---- Column chart (sanitised sample data) ---- */
+var data = [
+  { d:"Mon", matched:980,  exc:70 },
+  { d:"Tue", matched:1120, exc:58 },
+  { d:"Wed", matched:1045, exc:91 },
+  { d:"Thu", matched:1210, exc:64 },
+  { d:"Fri", matched:1288, exc:52 },
+  { d:"Sat", matched:742,  exc:40 },
+  { d:"Sun", matched:610,  exc:33 }
+];
+(function(){
+  var W=680,H=300, pad={l:44,r:12,t:14,b:34};
+  var max=1400, plotH=H-pad.t-pad.b, plotW=W-pad.l-pad.r;
+  var svg=document.getElementById("chart"), tt=document.getElementById("tt");
+  var ns="http://www.w3.org/2000/svg", html="";
+  // gridlines + y ticks
+  for(var y=0;y<=1400;y+=350){
+    var yy=pad.t+plotH-(y/max)*plotH;
+    html+='<line class="grid-line" x1="'+pad.l+'" y1="'+yy+'" x2="'+(W-pad.r)+'" y2="'+yy+'" stroke-width="1"/>';
+    html+='<text class="tick" x="'+(pad.l-8)+'" y="'+(yy+4)+'" text-anchor="end">'+y+'</text>';
+  }
+  var band=plotW/data.length, bw=Math.min(46,band*0.52);
+  data.forEach(function(r,i){
+    var x=pad.l+band*i+(band-bw)/2;
+    var total=r.matched+r.exc;
+    var hM=(r.matched/max)*plotH, hE=(r.exc/max)*plotH;
+    var yM=pad.t+plotH-hM, yE=yM-hE-2; /* 2px surface gap */
+    html+='<g class="bar-g" data-i="'+i+'">';
+    html+='<rect class="bar-matched" x="'+x+'" y="'+yM+'" width="'+bw+'" height="'+hM+'" rx="3"/>';
+    html+='<rect class="bar-exc" x="'+x+'" y="'+yE+'" width="'+bw+'" height="'+Math.max(hE,3)+'" rx="3"/>';
+    html+='<text class="tick" x="'+(x+bw/2)+'" y="'+(H-12)+'" text-anchor="middle">'+r.d+'</text>';
+    html+='</g>';
+  });
+  html+='<line class="axis" x1="'+pad.l+'" y1="'+(pad.t+plotH)+'" x2="'+(W-pad.r)+'" y2="'+(pad.t+plotH)+'" stroke-width="1"/>';
+  svg.innerHTML=html;
+  // hover
+  svg.querySelectorAll(".bar-g").forEach(function(g){
+    g.addEventListener("mousemove", function(e){
+      var r=data[+g.dataset.i], rate=((r.matched/(r.matched+r.exc))*100).toFixed(1);
+      tt.innerHTML='<b>'+r.d+'</b>'+
+        '<div class="r"><span><i style="background:#0aac23"></i>Matched</span><span>'+r.matched.toLocaleString()+'</span></div>'+
+        '<div class="r"><span><i style="background:#dc3c3d"></i>Exception</span><span>'+r.exc+'</span></div>'+
+        '<div class="r" style="margin-top:4px;opacity:.8"><span>Match rate</span><span>'+rate+'%</span></div>';
+      tt.style.opacity=1; tt.style.left=(e.clientX+14)+"px"; tt.style.top=(e.clientY-10)+"px";
+    });
+    g.addEventListener("mouseleave", function(){ tt.style.opacity=0; });
+  });
+})();
+
+/* ---- Donut: exceptions by reason ---- */
+(function(){
+  var seg=[
+    {label:"Reference mismatch", v:28, c:"#2f6fed"},
+    {label:"Amount out of tolerance", v:21, c:"#f2a600"},
+    {label:"Duplicate receipt", v:14, c:"#00b894"},
+    {label:"No expected payment", v:11, c:"#6a4ce2"}
+  ];
+  var total=seg.reduce(function(a,s){return a+s.v;},0), r=54, c=2*Math.PI*r, off=0;
+  var svg=document.getElementById("donut"), html='<circle cx="66" cy="66" r="54" fill="none" stroke="#eef1f5" stroke-width="18"/>';
+  seg.forEach(function(s){
+    var frac=s.v/total, len=frac*c;
+    html+='<circle cx="66" cy="66" r="54" fill="none" stroke="'+s.c+'" stroke-width="18" '+
+          'stroke-dasharray="'+(len-3)+' '+(c-len+3)+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 66 66)"/>';
+    off+=len;
+  });
+  html+='<text x="66" y="62" text-anchor="middle" font-size="22" font-weight="800" fill="#1a2230">74</text>'+
+        '<text x="66" y="80" text-anchor="middle" font-size="10" fill="#8b95a6" font-family="var(--d-mono)">OPEN</text>';
+  svg.innerHTML=html;
+  document.getElementById("donut-legend").innerHTML=seg.map(function(s){
+    return '<div class="row"><i style="background:'+s.c+'"></i>'+s.label+'<b>'+s.v+'</b></div>';
+  }).join("");
+})();
+
+/* ---- Worklist rows ---- */
+(function(){
+  var rows=[
+    ["QJ8-4471","mp","12,500","INV-2024-88213","Reference mismatch","3d","crit"],
+    ["AM-90233","am","4,800","INV-2024-88104","Amount out of tolerance","2d","warn"],
+    ["BK-55127","bk","310,000","Stmt line 4471","No expected payment","2d","warn"],
+    ["QJ8-4490","mp","2,250","INV-2024-88290","Duplicate receipt","1d","warn"],
+    ["QJ8-4502","mp","18,900","INV-2024-88301","Reference mismatch","1d","warn"],
+    ["AM-90310","am","6,400","INV-2024-88330","Amount out of tolerance","7h","info"],
+    ["BK-55140","bk","92,400","Stmt line 4490","Reference mismatch","4h","info"]
+  ];
+  var mk={mp:["mk--mp","MP"],am:["mk--am","AM"],bk:["mk--bk","BK"]};
+  var st={crit:["pill--crit","Overdue"],warn:["pill--warn","Review"],info:["pill--info","New"]};
+  document.getElementById("rows").innerHTML=rows.map(function(r){
+    var m=mk[r[1]], s=st[r[6]];
+    return '<tr>'+
+      '<td class="ref">'+r[0]+'</td>'+
+      '<td><span class="channel"><span class="mk '+m[0]+'">'+m[1]+'</span>'+(r[1]==="bk"?"Bank":r[1]==="mp"?"M-Pesa":"Airtel")+'</span></td>'+
+      '<td class="num amt">'+r[2]+'</td>'+
+      '<td class="ref">'+r[3]+'</td>'+
+      '<td>'+r[4]+'</td>'+
+      '<td class="'+(r[6]==="crit"?"age-warn":"")+'">'+r[5]+'</td>'+
+      '<td><span class="pill '+s[0]+'">'+s[1]+'</span></td>'+
+    '</tr>';
+  }).join("");
+})();
+</script>
+</body>
+</html>
